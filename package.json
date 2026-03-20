@@ -1,0 +1,20 @@
+{
+  "name": "reels-factory",
+  "version": "1.0.0",
+  "description": "Video processing scripts for Instagram reels",
+  "scripts": {
+    "render:subtitles": "remotion render",
+    "render:summary": "remotion render"
+  },
+  "dependencies": {
+    "@remotion/media": "^4.0.0",
+    "axios": "^1.13.6",
+    "form-data": "^4.0.5",
+    "js-yaml": "^4.1.1",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@types/node": "^20.0.0"
+  }
+}
