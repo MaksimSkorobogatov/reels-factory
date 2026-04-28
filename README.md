@@ -1,6 +1,6 @@
 # Reels Factory
 
-Автоматическая фабрика монтажа вертикальных видео (Reels/Shorts/TikTok) с помощью [Remotion](https://www.remotion.dev/).
+Рабочее окружение, автоматизирующее часть работы по созданию вертикальных видео (Reels/Shorts/TikTok). Содержит скилы и скрипты, которые применяют [Remotion](https://www.remotion.dev/) и [Whisper](https://github.com/openai/whisper).
 
 ## Возможности
 
