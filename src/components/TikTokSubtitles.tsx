@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing} from 'remotion';
+import {useCurrentFrame, useVideoConfig, interpolate, Easing, staticFile} from 'remotion';
 
 // Safe area для Instagram Reels
 const SAFE_MARGIN_LEFT = 30;
@@ -24,6 +24,8 @@ interface CaptionToken {
 interface TikTokSubtitlesProps {
   captions: CaptionToken[];
   defaultFont: string;
+  fontFaceCSS?: string;
+  fontPath?: string;
 }
 
 function createPages(captions: CaptionToken[]) {
@@ -91,7 +93,7 @@ const CaptionPage: React.FC<{
         fontSize: FONT_SIZE,
         fontWeight: 900,
         textAlign: 'left',
-        fontFamily: `${defaultFont}, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`,
+        fontFamily: `"${defaultFont}", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`,
         lineHeight: LINE_HEIGHT,
         whiteSpace: 'pre-wrap',
         maxWidth: '100%',
@@ -129,7 +131,9 @@ const CaptionPage: React.FC<{
 
 export const TikTokSubtitles: React.FC<TikTokSubtitlesProps> = ({
   captions,
-  defaultFont
+  defaultFont,
+  fontFaceCSS,
+  fontPath
 }) => {
   const {fps} = useVideoConfig();
   const frame = useCurrentFrame();
@@ -182,28 +186,43 @@ export const TikTokSubtitles: React.FC<TikTokSubtitlesProps> = ({
   
   if (!currentPage) return null;
   
+  // Create dynamic font face if fontPath is provided
+  const dynamicFontFaceCSS = fontPath ? `
+@font-face {
+  font-family: '${defaultFont}';
+  src: url('${staticFile(fontPath)}');
+  font-weight: normal;
+  font-style: normal;
+}
+` : '';
+  
+  const styleTagContent = dynamicFontFaceCSS || fontFaceCSS || '';
+  
   return (
-    <div
-      style={{
-        position: 'absolute',
-        bottom: SAFE_MARGIN_BOTTOM,
-        left: SAFE_MARGIN_LEFT,
-        right: SAFE_MARGIN_RIGHT,
-        display: 'flex',
-        justifyContent: 'flex-start',
-        alignItems: 'flex-end',
-        pointerEvents: 'none',
-        transform: `scale(${pageScale})`,
-        opacity: pageOpacity,
-        willChange: 'transform, opacity',
-      }}
-    >
-      <CaptionPage 
-        page={currentPage} 
-        defaultFont={defaultFont}
-        currentTimeMs={currentTimeMs}
-      />
-    </div>
+    <>
+      {styleTagContent && <style>{styleTagContent}</style>}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: SAFE_MARGIN_BOTTOM,
+          left: SAFE_MARGIN_LEFT,
+          right: SAFE_MARGIN_RIGHT,
+          display: 'flex',
+          justifyContent: 'flex-start',
+          alignItems: 'flex-end',
+          pointerEvents: 'none',
+          transform: `scale(${pageScale})`,
+          opacity: pageOpacity,
+          willChange: 'transform, opacity',
+        }}
+      >
+        <CaptionPage 
+          page={currentPage} 
+          defaultFont={defaultFont}
+          currentTimeMs={currentTimeMs}
+        />
+      </div>
+    </>
   );
 };
 

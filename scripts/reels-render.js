@@ -126,14 +126,18 @@ async function findFonts(fontsDir) {
   return fonts;
 }
 
-function generateFontFaceCSS(fonts) {
-  return fonts.map(font => `
+function generateFontFaceCSS(fonts, relativePath = '') {
+  return fonts.map(font => {
+    const fileName = path.basename(font.path);
+    const urlPath = relativePath ? `${relativePath}${fileName}` : `./fonts/${fileName}`;
+    return `
 @font-face {
   font-family: '${font.name}';
-  src: url('${font.path.replace(/\\/g, '/')}');
+  src: url('${urlPath}');
   font-weight: normal;
   font-style: normal;
-}`).join('\n');
+}`;
+  }).join('\n');
 }
 
 // ============================================
@@ -148,6 +152,19 @@ async function setupRemotionProject(videoSrc, mode, data, fonts, durationInSecon
   // Copy video to public directory
   await fs.copyFile(videoSrc, path.join(REMOTION_ROOT, 'public', 'video.mp4'));
   
+  // Copy fonts to public/fonts
+  const fontsDir = path.join(REMOTION_ROOT, 'public', 'fonts');
+  await fs.mkdir(fontsDir, { recursive: true });
+  const copiedFonts = [];
+  for (const font of fonts) {
+    const destPath = path.join(fontsDir, path.basename(font.path));
+    await fs.copyFile(font.path, destPath);
+    copiedFonts.push({
+      name: font.name,
+      path: destPath
+    });
+  }
+  
   // Copy library components
   await fs.mkdir(path.join(REMOTION_ROOT, 'src', 'components'), { recursive: true });
   await fs.copyFile(
@@ -160,8 +177,8 @@ async function setupRemotionProject(videoSrc, mode, data, fonts, durationInSecon
   );
   
   // Select template based on mode
-  const defaultFont = fonts.length > 0 ? fonts[0].name : 'Arial, sans-serif';
-  const fontFaceCSS = generateFontFaceCSS(fonts);
+  const defaultFont = copiedFonts.length > 0 ? copiedFonts[0].name : 'Arial, sans-serif';
+  const fontFaceCSS = generateFontFaceCSS(copiedFonts, './fonts/');
   
   let templateFile, indexFile, compositionName, dataFile;
   
@@ -177,13 +194,15 @@ async function setupRemotionProject(videoSrc, mode, data, fonts, durationInSecon
       path.join(REMOTION_ROOT, 'src', 'CombinedComposition.tsx')
     );
     
+    const fontPath = copiedFonts.length > 0 ? `fonts/${path.basename(copiedFonts[0].path)}` : '';
     const combinedData = {
       captions: data.captions,
       phases: data.phases,
       durationInSeconds,
       config: {
         fontFaceCSS,
-        defaultFont
+        defaultFont,
+        fontPath
       }
     };
     
@@ -204,11 +223,13 @@ async function setupRemotionProject(videoSrc, mode, data, fonts, durationInSecon
       path.join(REMOTION_ROOT, 'src', 'SummaryComposition.tsx')
     );
     
+    const fontPath = copiedFonts.length > 0 ? `fonts/${path.basename(copiedFonts[0].path)}` : '';
     const phasesData = {
       phases: data.phases,
       config: {
         fontFaceCSS,
-        defaultFont
+        defaultFont,
+        fontPath
       }
     };
     
@@ -229,11 +250,13 @@ async function setupRemotionProject(videoSrc, mode, data, fonts, durationInSecon
       path.join(REMOTION_ROOT, 'src', 'SubtitleComposition.tsx')
     );
     
+    const fontPath = copiedFonts.length > 0 ? `fonts/${path.basename(copiedFonts[0].path)}` : '';
     const subtitlesData = {
       captions: data.captions,
       config: {
         fontFaceCSS,
-        defaultFont
+        defaultFont,
+        fontPath
       }
     };
     
@@ -483,9 +506,9 @@ async function main() {
     // Setup project
     console.log('\n🔧 Setting up Remotion project...');
     const compositionName = await setupRemotionProject(
-      inputVideo, 
-      mode, 
-      { captions, phases }, 
+      inputVideo,
+      mode,
+      { captions, phases },
       fonts,
       durationInSeconds
     );

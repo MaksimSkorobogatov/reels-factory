@@ -2,11 +2,11 @@
 """
 Транскрибация аудио через MLX Whisper
 Использует официальную модель от mlx-community на HuggingFace
+Выдает word-level captions формат для reels-render.js
 """
 
 import sys
 import json
-import os
 
 
 def transcribe_audio(audio_path, model_name):
@@ -15,68 +15,36 @@ def transcribe_audio(audio_path, model_name):
 
         result = mlx_whisper.transcribe(
             audio_path,
-            path_or_hf_repo=model_name,  # Используем repo_id напрямую
+            path_or_hf_repo=model_name,
             language="ru",
             word_timestamps=True,
             verbose=False,
         )
 
-        # Конвертируем в нужный формат
-        segments = []
+        # Конвертируем в word-level captions формат
+        captions = []
         for seg in result.get("segments", []):
             if "words" in seg and seg["words"]:
-                # Группируем слова по 1-3
-                current_chunk = []
                 for word in seg["words"]:
-                    current_chunk.append(word)
-
-                    avg_len = sum(len(w["word"]) for w in current_chunk) / len(
-                        current_chunk
-                    )
-                    target = 1 if avg_len > 6 else 2 if avg_len > 4 else 3
-
-                    if len(current_chunk) >= target:
-                        text = " ".join(w["word"].strip() for w in current_chunk)
-                        conf = sum(
-                            w.get("probability", 0.9) for w in current_chunk
-                        ) / len(current_chunk)
-
-                        segments.append(
-                            {
-                                "start": round(current_chunk[0]["start"], 2),
-                                "end": round(current_chunk[-1]["end"], 2),
-                                "text": text,
-                                "confidence": round(conf, 2),
-                            }
-                        )
-                        current_chunk = []
-
-                # Оставшиеся слова
-                if current_chunk:
-                    text = " ".join(w["word"].strip() for w in current_chunk)
-                    conf = sum(w.get("probability", 0.9) for w in current_chunk) / len(
-                        current_chunk
-                    )
-                    segments.append(
-                        {
-                            "start": round(current_chunk[0]["start"], 2),
-                            "end": round(current_chunk[-1]["end"], 2),
-                            "text": text,
-                            "confidence": round(conf, 2),
-                        }
-                    )
+                    captions.append({
+                        "text": " " + word["word"].strip(),
+                        "startMs": round(word["start"] * 1000),
+                        "endMs": round(word["end"] * 1000),
+                        "timestampMs": round(((word["start"] + word["end"]) / 2) * 1000),
+                        "confidence": round(word.get("probability", 0.9), 2),
+                    })
             else:
-                # Если нет word-level timestamps
-                segments.append(
-                    {
-                        "start": round(seg["start"], 2),
-                        "end": round(seg["end"], 2),
-                        "text": seg["text"].strip(),
-                        "confidence": seg.get("avg_logprob", 0.8),
-                    }
-                )
+                # Если нет word-level timestamps, используем сегмент целиком
+                captions.append({
+                    "text": " " + seg["text"].strip(),
+                    "startMs": round(seg["start"] * 1000),
+                    "endMs": round(seg["end"] * 1000),
+                    "timestampMs": round(((seg["start"] + seg["end"]) / 2) * 1000),
+                    "confidence": round(seg.get("avg_logprob", 0.8), 2),
+                })
 
-        print(json.dumps(segments, ensure_ascii=False))
+        output = {"captions": captions}
+        print(json.dumps(output, ensure_ascii=False))
         return 0
 
     except ImportError:
